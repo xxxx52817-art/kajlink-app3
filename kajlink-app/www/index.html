@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>KajLink — Trusted Work, Trusted People</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{
+    --primary:#0E4F3C; --primary-light:#16704F; --primary-dark:#093326;
+    --accent:#E9A23B; --accent-dark:#C97F1E; --verified:#3873A6;
+    --bg:#F6F3EC; --surface:#FFFFFF; --ink:#1B2420; --ink-soft:#5B6B62; --ink-faint:#8B978F;
+    --alert:#C1523E; --line:#E7E2D5; --radius:18px; --radius-sm:12px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:#DCD5C4; font-family:'Manrope','Noto Sans Bengali',sans-serif; color:var(--ink);
+    height:100vh; display:flex; align-items:flex-start; justify-content:center;
+  }
+  .bn{font-family:'Noto Sans Bengali','Manrope',sans-serif;}
+  h1,h2,h3,.display{font-family:'Baloo 2','Noto Sans Bengali',sans-serif;}
+  .device{ width:100%; max-width:390px; height:100vh; background:var(--bg); overflow:hidden; position:relative; display:flex; flex-direction:column; }
+  .screen{ flex:1; overflow-y:auto; display:flex; flex-direction:column; position:relative; }
+  .screen::-webkit-scrollbar{width:0;}
+  .pad{padding:20px 20px 100px;}
+  .pad-flat{padding:20px;}
+  .btn{ display:flex; align-items:center; justify-content:center; gap:8px; border:none; border-radius:14px; padding:15px 20px; font-size:15.5px; font-weight:700; font-family:'Baloo 2','Noto Sans Bengali',sans-serif; cursor:pointer; width:100%; transition:transform .1s ease; margin-bottom:10px;}
+  .btn:active{transform:scale(0.98);}
+  .btn-primary{background:var(--accent); color:#3A2205;}
+  .btn-dark{background:var(--primary); color:#fff;}
+  .btn-outline{background:transparent; border:1.5px solid var(--primary); color:var(--primary);}
+  .btn-ghost{background:transparent; color:var(--ink-soft); font-weight:600;}
+  .btn-sm{padding:9px 14px; font-size:13px; width:auto; border-radius:10px; margin-bottom:0;}
+  .btn:disabled{opacity:.5; cursor:not-allowed;}
+  .topbar{ display:flex; align-items:center; justify-content:space-between; padding:18px 20px 10px; background:var(--bg);}
+  .topbar h2{margin:0; font-size:19px; color:var(--primary-dark);}
+  .icon-btn{ width:36px; height:36px; border-radius:50%; background:var(--surface); display:flex; align-items:center; justify-content:center; border:1px solid var(--line); cursor:pointer; font-size:16px;}
+  .bottomnav{ display:flex; background:var(--surface); border-top:1px solid var(--line); padding:10px 6px 16px; position:absolute; bottom:0; left:0; right:0; z-index:40;}
+  .navitem{ flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11px; color:var(--ink-faint); cursor:pointer; font-weight:600;}
+  .navitem.active{color:var(--primary);}
+  .navitem .ico{font-size:19px;}
+  .card{ background:var(--surface); border-radius:var(--radius-sm); border:1px solid var(--line); padding:14px; margin-bottom:12px;}
+  .chip{ display:inline-flex; align-items:center; gap:4px; background:#EEF6F1; color:var(--primary); font-size:11.5px; font-weight:700; padding:4px 9px; border-radius:20px;}
+  .chip.gold{background:#FCF1DD; color:var(--accent-dark);}
+  .chip.blue{background:#E9F1F8; color:var(--verified);}
+  .chip.red{background:#FBEAE7; color:var(--alert);}
+  input, select, textarea{ width:100%; padding:13px 14px; border-radius:12px; border:1.5px solid var(--line); font-size:14.5px; font-family:'Manrope','Noto Sans Bengali',sans-serif; background:var(--surface); color:var(--ink); margin-bottom:14px;}
+  input:focus, select:focus, textarea:focus{outline:none; border-color:var(--primary-light);}
+  label.field-label{font-size:12.5px; font-weight:700; color:var(--ink-soft); margin:0 0 6px; display:block;}
+  .tring{ position:relative; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; }
+  .tring .core{ background:var(--primary); color:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-family:'Baloo 2',sans-serif;}
+  .divider{height:1px; background:var(--line); margin:14px 0;}
+  .sectiontitle{font-size:13px; font-weight:800; color:var(--ink-soft); letter-spacing:.02em; margin:18px 0 10px; text-transform:uppercase;}
+  .otpbox{width:100%; text-align:center; font-size:22px; padding:14px 0;}
+  .toast{ position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:var(--primary-dark); color:#fff; padding:12px 18px; border-radius:12px; font-size:13px; z-index:999; max-width:320px; text-align:center; box-shadow:0 10px 24px rgba(0,0,0,.3);}
+  .minimap{ width:100%; height:230px; border-radius:16px; overflow:hidden; border:1px solid var(--line); margin-bottom:14px;}
+  .upload-box{ border:1.5px dashed var(--line); border-radius:14px; padding:16px; text-align:center; cursor:pointer; margin-bottom:14px; position:relative; overflow:hidden;}
+  .upload-box img{ width:100%; max-height:140px; object-fit:cover; border-radius:10px; margin-top:8px;}
+  .role-pill{display:flex; gap:8px; margin-bottom:16px;}
+  .role-pill div{flex:1; text-align:center; padding:12px; border-radius:12px; border:1.5px solid var(--line); cursor:pointer; font-weight:700; font-size:13.5px;}
+  .role-pill div.sel{background:var(--primary); color:#fff; border-color:var(--primary);}
+  ::selection{background:var(--accent); color:#3A2205;}
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="screen" id="screen"></div>
+</div>
+
+<script>
+/* =========================================================================
+   KAJLINK LOCAL DEMO DATABASE
+   Everything below simulates a real database using the browser's
+   localStorage, so the whole app works fully offline with no server.
+   Structure mirrors the real Postgres schema (users / worker_profiles /
+   jobs / verifications) so it can be swapped for real API calls later.
+   ========================================================================= */
+const DB_KEY = "kajlink_demo_db_v1";
+
+function seedDB(){
+  const now = Date.now();
+  return {
+    users: [
+      {id:"u_demo_client", phone:"01700000000", passHash:hash("1234"), role:"client", name:"শারমিন আক্তার", area:"মিরপুর ১০, ঢাকা", createdAt:now},
+      {id:"u_demo_worker", phone:"01800000000", passHash:hash("1234"), role:"worker", name:"রহিমা বেগম", area:"মিরপুর, ঢাকা", createdAt:now}
+    ],
+    workerProfiles: {
+      u_demo_worker: {cat:"গৃহকর্মী", rate:"৳4,500/মাস", rating:4.9, jobs:87, since:"২০২৫", isBusiness:false,
+        verified:{nid:true, selfie:true, business:false}, nidPhoto:null, selfiePhoto:null, businessDoc:null, trustScore:92, offsetLat:0.004, offsetLng:0.003},
+      w2:{cat:"বুয়া (রান্না)", rate:"৳6,000/মাস", rating:4.8, jobs:63, since:"২০২৪", isBusiness:false, verified:{nid:true, selfie:true, business:false}, trustScore:88, name:"সুমাইয়া আক্তার", offsetLat:-0.006, offsetLng:0.005},
+      w3:{cat:"শিশু পরিচর্যা", rate:"৳5,500/মাস", rating:5.0, jobs:41, since:"২০২৬", isBusiness:false, verified:{nid:true, selfie:false, business:false}, trustScore:70, name:"নাজমা খাতুন", offsetLat:0.008, offsetLng:-0.004},
+      w4:{cat:"ইলেকট্রিশিয়ান", rate:"৳500/ভিজিট", rating:4.7, jobs:112, since:"২০২৩", isBusiness:true, verified:{nid:true, selfie:true, business:true}, trustScore:95, name:"করিম মিয়া", offsetLat:-0.003, offsetLng:-0.007}
+    },
+    jobs: [
+      {id:"j1", clientId:"u_demo_client", title:"গৃহকর্মী প্রয়োজন — মিরপুর ১০", family:"শারমিন হাউজহোল্ড", pay:"৳5,000/মাস", time:"সকাল ৮টা - দুপুর ২টা", posted:"২ ঘণ্টা আগে", status:"open", offsetLat:0.002, offsetLng:-0.002},
+      {id:"j2", clientId:"u_demo_client", title:"রান্নার লোক দরকার — কাজীপাড়া", family:"আহমেদ পরিবার", pay:"৳6,500/মাস", time:"প্রতিদিন সকাল", posted:"৫ ঘণ্টা আগে", status:"open", offsetLat:-0.005, offsetLng:0.006},
+      {id:"j3", clientId:"u_demo_client", title:"পার্ট-টাইম ক্লিনার — মিরপুর ১১", family:"রহমান নিবাস", pay:"৳300/ভিজিট", time:"সপ্তাহে ৩ দিন", posted:"গতকাল", status:"open", offsetLat:0.007, offsetLng:0.001}
+    ],
+    bookings: [],
+    otps: {},
+    session: null
+  };
+}
+
+function hash(s){ // not real crypto — fine for an offline demo DB
+  let h=0; for(let i=0;i<s.length;i++){ h=(Math.imul(31,h)+s.charCodeAt(i))|0; } return String(h);
+}
+function loadDB(){
+  let raw = localStorage.getItem(DB_KEY);
+  if(!raw){ const s = seedDB(); localStorage.setItem(DB_KEY, JSON.stringify(s)); return s; }
+  try{ return JSON.parse(raw); }catch(e){ const s = seedDB(); localStorage.setItem(DB_KEY, JSON.stringify(s)); return s; }
+}
+function saveDB(){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+let db = loadDB();
+
+function exportDB(){
+  const blob = new Blob([JSON.stringify(db,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "kajlink_demo_db.json"; a.click();
+  URL.revokeObjectURL(url);
+}
+function importDBFile(file){
+  const reader = new FileReader();
+  reader.onload = ()=>{ try{ db = JSON.parse(reader.result); saveDB(); toast("ডেটাবেজ ইমপোর্ট হয়েছে ✓"); go("settings"); }catch(e){ toast("ফাইলটি সঠিক নয়"); } };
+  reader.readAsText(file);
+}
+
+/* =========================================================================
+   APP STATE / ROUTER
+   ========================================================================= */
+let state = { screen:"splash", signup:{}, selectedWorker:null, selectedJob:null, otpTarget:null };
+
+function go(screen, extra){ state.screen = screen; Object.assign(state, extra||{}); render(); const el=document.getElementById("screen"); if(el) el.scrollTop=0; }
+function currentUser(){ return db.session ? db.users.find(u=>u.id===db.session) : null; }
+
+let toastTimer;
+function toast(msg){
+  let t = document.getElementById("toastEl");
+  if(!t){ t=document.createElement("div"); t.id="toastEl"; t.className="toast"; document.body.appendChild(t); }
+  t.textContent = msg; t.style.display="block";
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ t.style.display="none"; }, 3200);
+}
+
+/* =========================================================================
+   OTP (DEMO MODE)
+   No real SMS is sent (that needs a paid SMS provider + a live server).
+   In demo mode the code is generated locally and shown to the user, so the
+   whole signup / forgot-password flow can be tested end to end for free.
+   Swap sendOtpReal() in for sendOtpDemo() once a provider is wired up.
+   ========================================================================= */
+function sendOtpDemo(phone, purpose){
+  const code = String(Math.floor(1000+Math.random()*9000));
+  db.otps[phone] = { code, purpose, expiresAt: Date.now()+5*60*1000 };
+  saveDB();
+  toast("ডেমো মোড: আপনার OTP হলো " + code);
+  return code;
+}
+function verifyOtp(phone, entered){
+  const rec = db.otps[phone];
+  if(!rec) return false;
+  if(Date.now() > rec.expiresAt) return false;
+  return rec.code === entered;
+}
+
+/* =========================================================================
+   SHARED COMPONENTS
+   ========================================================================= */
+function topbar(title, back, right){
+  return `<div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      ${back? `<div class="icon-btn" onclick="${back}">←</div>` : ""}
+      <h2>${title}</h2>
+    </div>
+    ${right || ""}
+  </div>`;
+}
+function bottomNav(active){
+  const u = currentUser();
+  const family = [["home","হোম","familyHome"],["clip","কাজ","familyBookings"],["chat","চ্যাট","chatScreen"],["user","প্রোফাইল","settings"]];
+  const worker = [["home","ড্যাশবোর্ড","workerDashboard"],["verify","যাচাই","workerVerify"],["wallet","আয়","workerEarnings"],["chat","চ্যাট","chatScreen"],["user","প্রোফাইল","settings"]];
+  const icons = {home:"🏠",search:"🔍",clip:"📋",chat:"💬",user:"👤",wallet:"💰",verify:"🛡️"};
+  const items = u && u.role==="worker" ? worker : family;
+  return `<div class="bottomnav">
+    ${items.map(([ico,label,scr])=>`
+      <div class="navitem ${active===scr?'active':''}" onclick="go('${scr}')">
+        <div class="ico">${icons[ico]}</div><div class="bn">${label}</div>
+      </div>`).join("")}
+  </div>`;
+}
+function trustRing(pct, size, initials, colorClass){
+  const colors = {c1:"#0E4F3C", c2:"#3873A6", c3:"#C97F1E", c4:"#8A5FB0"};
+  const col = colors[colorClass] || "#0E4F3C";
+  const deg = Math.round(pct*3.6);
+  return `<div class="tring" style="width:${size}px;height:${size}px;background:conic-gradient(${col} ${deg}deg, #E7E2D5 0deg);padding:4px;">
+    <div class="core" style="width:${size-8}px;height:${size-8}px;font-size:${size*0.28}px;background:${col};">${initials}</div>
+  </div>`;
+}
+function initialsOf(name){ return (name||"?").trim().split(" ").map(w=>w[0]).slice(0,2).join(""); }
+
+function allWorkers(){
+  return Object.entries(db.workerProfiles).map(([id,p])=>{
+    const u = db.users.find(x=>x.id===id);
+    return Object.assign({id}, p, {name: (u&&u.name) || p.name || "ওয়ার্কার"});
+  });
+}
+function workerCard(w){
+  return `<div class="card" onclick="go('workerProfile',{selectedWorker:'${w.id}'})" style="cursor:pointer;display:flex;gap:12px;align-items:center;">
+    ${trustRing(w.trustScore||50, 58, initialsOf(w.name), "c1")}
+    <div style="flex:1;min-width:0;">
+      <div style="font-weight:700;font-size:15px;" class="bn">${w.name}</div>
+      <div class="bn" style="color:var(--ink-soft);font-size:12.5px;margin:2px 0 6px;">${w.cat}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <span class="chip gold">★ ${w.rating||"—"}</span>
+        ${w.verified?.nid?'<span class="chip blue">✓ NID</span>':'<span class="chip red">NID বাকি</span>'}
+        ${w.verified?.selfie?'<span class="chip blue">✓ ফেস</span>':''}
+        <span class="chip">${w.jobs||0} কাজ</span>
+      </div>
+    </div>
+  </div>`;
+}
+function jobCard(j){
+  return `<div class="card" onclick="go('jobDetail',{selectedJob:'${j.id}'})" style="cursor:pointer;">
+    <div style="font-weight:700;font-size:14.5px;" class="bn">${j.title}</div>
+    <div style="color:var(--ink-soft);font-size:12.5px;margin:6px 0;" class="bn">${j.family} · ${j.time}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-weight:800;color:var(--primary);font-size:14.5px;">${j.pay}</span>
+      <span style="font-size:11px;color:var(--ink-faint);">${j.posted}</span>
+    </div>
+  </div>`;
+}
+
+/* =========================================================================
+   ONBOARDING / AUTH SCREENS
+   ========================================================================= */
+function splash(){
+  return `<div class="pad-flat" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--primary);color:#fff;text-align:center;">
+    <div style="width:88px;height:88px;border-radius:26px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:38px;font-family:'Baloo 2';font-weight:700;color:var(--primary-dark);margin-bottom:20px;">KL</div>
+    <h1 style="font-size:32px;margin:0 0 8px;">KajLink</h1>
+    <p class="bn" style="opacity:.85;font-size:14.5px;margin:0 0 46px;">বিশ্বস্ত মানুষ, বিশ্বস্ত কাজ।</p>
+    <button class="btn btn-primary" style="width:200px;" onclick="go('onboarding')">শুরু করুন →</button>
+  </div>`;
+}
+function onboarding(){
+  return `<div class="pad" style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;">
+    <div style="font-size:56px;margin-bottom:18px;">🤝</div>
+    <h1 class="bn" style="font-size:22px;margin:0 0 10px;color:var(--primary-dark);">এলাকার বিশ্বস্ত মানুষ খুঁজুন</h1>
+    <p class="bn" style="color:var(--ink-soft);font-size:14.5px;line-height:1.6;margin:0 0 30px;">NID ও ছবি ভেরিফাইড ওয়ার্কার। রেটিং দেখে, নিশ্চিন্তে কাজ দিন।</p>
+    <button class="btn btn-dark" onclick="go('roleSelect')">এগিয়ে যান</button>
+  </div>`;
+}
+function roleSelect(){
+  return `<div class="pad" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <h1 class="bn" style="text-align:center;font-size:21px;color:var(--primary-dark);margin:0 0 6px;">আপনি কে?</h1>
+    <p class="bn" style="text-align:center;color:var(--ink-soft);font-size:13.5px;margin:0 0 26px;">সঠিক অভিজ্ঞতার জন্য একটি বেছে নিন</p>
+    <div class="card" style="cursor:pointer;text-align:center;padding:26px 16px;margin-bottom:14px;" onclick="go('authChoice',{signup:{role:'client'}})">
+      <div style="font-size:34px;margin-bottom:10px;">👨‍👩‍👧</div>
+      <div class="bn" style="font-weight:800;font-size:16px;color:var(--primary-dark);">পরিবার / প্রতিষ্ঠান</div>
+      <div class="bn" style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">কাজের লোক খুঁজছি</div>
+    </div>
+    <div class="card" style="cursor:pointer;text-align:center;padding:26px 16px;" onclick="go('authChoice',{signup:{role:'worker'}})">
+      <div style="font-size:34px;margin-bottom:10px;">🧑‍🔧</div>
+      <div class="bn" style="font-weight:800;font-size:16px;color:var(--primary-dark);">ওয়ার্কার / বুয়া</div>
+      <div class="bn" style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">কাজ খুঁজছি</div>
+    </div>
+  </div>`;
+}
+function authChoice(){
+  return `<div class="pad" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    ${topbar("", "go('roleSelect')")}
+    <h1 class="bn" style="text-align:center;font-size:20px;color:var(--primary-dark);margin:0 0 26px;">লগইন করুন নাকি নতুন অ্যাকাউন্ট?</h1>
+    <button class="btn btn-dark" onclick="go('login')">লগইন করুন</button>
+    <button class="btn btn-primary" onclick="go('signupPhone')">নতুন অ্যাকাউন্ট খুলুন</button>
+    <div style="text-align:center;margin-top:10px;font-size:12px;color:var(--ink-faint);" class="bn">
+      ডেমো লগইন: ${state.signup.role==='worker'?'01800000000':'01700000000'} / পাসওয়ার্ড 1234
+    </div>
+  </div>`;
+}
+
+function login(){
+  return `<div class="pad" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    ${topbar("", "go('authChoice')")}
+    <h1 class="bn" style="font-size:21px;color:var(--primary-dark);margin:0 0 6px;">লগইন করুন</h1>
+    <p class="bn" style="color:var(--ink-soft);font-size:13.5px;margin:0 0 22px;">ফোন নম্বর ও পাসওয়ার্ড দিন</p>
+    <label class="field-label">ফোন নম্বর</label>
+    <input type="tel" id="loginPhone" placeholder="01XXXXXXXXX">
+    <label class="field-label">পাসওয়ার্ড</label>
+    <input type="password" id="loginPass" placeholder="••••">
+    <button class="btn btn-primary" onclick="doLogin()">লগইন করুন</button>
+    <button class="btn btn-ghost" onclick="go('forgotPhone')">পাসওয়ার্ড ভুলে গেছেন?</button>
+  </div>`;
+}
+function doLogin(){
+  const phone = document.getElementById("loginPhone").value.trim();
+  const pass = document.getElementById("loginPass").value;
+  const u = db.users.find(x=>x.phone===phone);
+  if(!u || u.passHash !== hash(pass)){ toast("ফোন নম্বর অথবা পাসওয়ার্ড ভুল"); return; }
+  db.session = u.id; saveDB();
+  go(u.role==="worker" ? "workerDashboard" : "familyHome");
+}
+
+function signupPhone(){
+  return `<div class="pad" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    ${topbar("", "go('authChoice')")}
+    <h1 class="bn" style="font-size:21px;color:var(--primary-dark);margin:0 0 6px;">মোবাইল নম্বর দিন</h1>
+    <p class="bn" style="color:var(--ink-soft);font-size:13.5px;margin:0 0 22px;">যাচাইয়ের জন্য একটি কোড পাঠানো হবে</p>
+    <label class="field-label">ফোন নম্বর</label>
+    <input type="tel" id="signupPhoneInput" placeholder="01XXXXXXXXX">
+    <button class="btn btn-primary" onclick="submitSignupPhone()">OTP পাঠান</button>
+  </div>`;
+}
+function submitSignupPhone(){
+  const phone = document.getElementById("signupPhoneInput").value.trim();
+  if(!/^0\d{10}$/.test(phone)){ toast("সঠিক ১১ ডিজিটের নম্বর দিন"); return; }
+  if(db.users.find(u=>u.phone===phone)){ toast("এই নম্বরে অ্যাকাউন্ট আছে, লগইন করুন"); return; }
+  state.signup.phone = phone;
+  sendOtpDemo(phone, "signup");
+  go("otpScreen", {otpTarget:"signup"});
+}
+
+function otpScreen(){
+  const phone = state.otpTarget==="signup" ? state.signup.phone : state.resetPhone;
+  return `<div class="pad" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <h1 class="bn" style="font-size:21px;color:var(--primary-dark);margin:0 0 6px;">কোড লিখুন</h1>
+    <p class="bn" style="color:var(--ink-soft);font-size:13.5px;margin:0 0 22px;">${phone} নম্বরে পাঠানো হয়েছে (ডেমো মোডে উপরে দেখানো হয়েছে)</p>
+    <input maxlength="4" id="otpInput" class="otpbox" placeholder="----">
+    <button class="btn btn-primary" onclick="submitOtp()">যাচাই করুন</button>
+    <button class="btn btn-ghost" onclick="sendOtpDemo(phone, state.otpTarget)">কোড আবার পাঠান</button>
+  </div>`;
+}
+function submitOtp(){
+  const entered = document.getElementById("otpInput").value.trim();
+  const phone = state.otpTarget==="signup" ? state.signup.phone : state.resetPhone;
+  if(!verifyOtp(phone, entered)){ toast("কোডটি ভুল অথবা মেয়াদ শেষ"); return; }
+  if(state.otpTarget==="signup"){ go("signupDetails"); }
+  else{ go("resetPassword"); }
+}
+
+function signupDetails(){
+  return `<div class="pad" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <h1 class="bn" style="font-size:21px;color:var(--primary-dark);margin:0 0 6px;">নিজের তথ্য দিন</h1>
+    <label class="field-label">পুরো নাম</label>
+    <input id="suName" placeholder="আপনার নাম">
+    <label class="field-label">এলাকা</label>
+    <input id="suArea" placeholder="যেমন: মিরপুর ১০, ঢাকা">
+    <label class="field-label">পাসওয়ার্ড</label>
+    <input type="password" id="suPass" placeholder="কমপক্ষে ৪ অক্ষর">
+    <button class="btn btn-primary" onclick="submitSignupDetails()">পরবর্তী</button>
+  </div>`;
+}
+function submitSignupDetails(){
+  const name = document.getElementById("suName").value.trim();
+  const area = document.getElementById("suArea").value.trim();
+  const pass = document.getElementById("suPass").value;
+  if(!name || pass.length<4){ toast("নাম ও কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড দিন"); return; }
+  state.signup.name = name; state.signup.area = area; state.signup.pass = pass;
+  if(state.signup.role === "worker"){ go("signupWorkerType"); }
+  else{ go("signupClientType"); }
+}
+
+function signupClientType(){
+  return `<div class="pad" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <h1 class="bn" style="font-size:19px;color:var(--primary-dark);margin:0 0 16px;">আপনি কি ব্যক্তি নাকি প্রতিষ্ঠান/ব্যবসা?</h1>
+    <div class="role-pill">
+      <div id="ct_personal" class="sel" onclick="pickClientType('personal')">ব্যক্তি / পরিবার</div>
+      <div id="ct_business" onclick="pickClientType('business')">প্রতিষ্ঠান / ব্যবসা</div>
+    </div>
+    <p class="bn" style="color:var(--ink-soft);font-size:12.5px;margin:0 0 16px;">
+      প্রতিষ্ঠান হলে লিগ্যাল ডকুমেন্টের ছবি লাগবে যাচাইয়ের জন্য (যেমন ট্রেড লাইসেন্স)।
+    </p>
+    <button class="btn btn-primary" onclick="finishClientSignup()">চালিয়ে যান</button>
+  </div>`;
+}
+function pickClientType(t){
+  state.signup.isBusiness = (t==="business");
+  document.getElementById("ct_personal").className = t==="personal"?"sel":"";
+  document.getElementById("ct_business").className = t==="business"?"sel":"";
+}
+function finishClientSignup(){
+  if(state.signup.isBusiness){ go("uploadDoc", {docPurpose:"clientBusiness"}); return; }
+  createUserAccount();
+}
+
+function signupWorkerType(){
+  return `<div class="pad" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <h1 class="bn" style="font-size:19px;color:var(--primary-dark);margin:0 0 6px;">কাজের ধরন</h1>
+    <label class="field-label">আপনি কোন ধরনের কাজ করেন?</label>
+    <select id="wCat" style="margin-bottom:14px;">
+      <option>গৃহকর্মী</option><option>রান্নার লোক</option><option>শিশু পরিচর্যা</option>
+      <option>ক্লিনার</option><option>ইলেকট্রিশিয়ান</option><option>অন্যান্য</option>
+    </select>
+    <label class="field-label">প্রত্যাশিত পারিশ্রমিক</label>
+    <input id="wRate" placeholder="যেমন: ৳5,000/মাস">
+    <div class="divider"></div>
+    <div class="bn" style="font-weight:700;font-size:13.5px;margin-bottom:8px;">আপনি কি ব্যক্তি হিসেবে নাকি ব্যবসা/প্রতিষ্ঠান হিসেবে কাজ করেন?</div>
+    <div class="role-pill">
+      <div id="wt_personal" class="sel" onclick="pickWorkerType('personal')">ব্যক্তি</div>
+      <div id="wt_business" onclick="pickWorkerType('business')">ব্যবসা/প্রতিষ্ঠান</div>
+    </div>
+    <button class="btn btn-primary" onclick="submitWorkerType()">পরবর্তী: NID যাচাই</button>
+  </div>`;
+}
+function pickWorkerType(t){
+  state.signup.isBusiness = (t==="business");
+  document.getElementById("wt_personal").className = t==="personal"?"sel":"";
+  document.getElementById("wt_business").className = t==="business"?"sel":"";
+}
+function submitWorkerType(){
+  state.signup.cat = document.getElementById("wCat").value;
+  state.signup.rate = document.getElementById("wRate").value || "আলোচনা সাপেক্ষ";
+  go("uploadDoc", {docPurpose:"workerNid"});
+}
+
+/* ---- Camera / file upload for NID, selfie, and business/legal docs ---- */
+function uploadDoc(){
+  const purpose = state.docPurpose;
+  const titles = {
+    workerNid: ["জাতীয় পরিচয়পত্র (NID) আপলোড করুন","NID-এর সামনের অংশের স্পষ্ট ছবি তুলুন বা আপলোড করুন"],
+    workerSelfie: ["একটি সেলফি তুলুন","মুখ স্পষ্ট দেখা যায় এমন একটি ছবি — যাচাইয়ের জন্য NID ছবির সাথে মেলানো হবে"],
+    workerBusinessDoc: ["ব্যবসার লিগ্যাল ডকুমেন্ট","ট্রেড লাইসেন্স / প্রতিষ্ঠানের নিবন্ধনের ছবি আপলোড করুন"],
+    clientBusiness: ["প্রতিষ্ঠানের লিগ্যাল ডকুমেন্ট","ব্যবসা/প্রতিষ্ঠানের ট্রেড লাইসেন্স বা নিবন্ধনের ছবি আপলোড করুন"]
+  };
+  const [title, sub] = titles[purpose] || titles.workerNid;
+  return `<div class="pad" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <h1 class="bn" style="font-size:19px;color:var(--primary-dark);margin:0 0 6px;">${title}</h1>
+    <p class="bn" style="color:var(--ink-soft);font-size:12.5px;margin:0 0 16px;">${sub}</p>
+    <label class="upload-box" for="fileInput">
+      <div style="font-size:30px;">📷</div>
+      <div class="bn" style="font-weight:700;font-size:13.5px;margin-top:6px;">ছবি তুলুন / আপলোড করুন</div>
+      <img id="previewImg" style="display:none;">
+      <input id="fileInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleUpload(event)">
+    </label>
+    <button class="btn btn-primary" id="docNextBtn" disabled onclick="afterUpload()">পরবর্তী</button>
+    <button class="btn btn-ghost" onclick="afterUpload(true)">এখন এড়িয়ে যান (পরে যোগ করুন)</button>
+  </div>`;
+}
+let pendingUploadDataUrl = null;
+function handleUpload(ev){
+  const file = ev.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    pendingUploadDataUrl = reader.result;
+    const img = document.getElementById("previewImg");
+    img.src = pendingUploadDataUrl; img.style.display="block";
+    document.getElementById("docNextBtn").disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+function baseAfterUpload(skip){
+  const purpose = state.docPurpose;
+  const dataUrl = skip ? null : pendingUploadDataUrl;
+  if(purpose==="workerNid"){ state.signup.nidPhoto = dataUrl; pendingUploadDataUrl=null; go("uploadDoc",{docPurpose:"workerSelfie"}); return; }
+  if(purpose==="workerSelfie"){ state.signup.selfiePhoto = dataUrl; pendingUploadDataUrl=null;
+    if(state.signup.isBusiness){ go("uploadDoc",{docPurpose:"workerBusinessDoc"}); return; }
+    createUserAccount(); return;
+  }
+  if(purpose==="workerBusinessDoc"){ state.signup.businessDoc = dataUrl; pendingUploadDataUrl=null; createUserAccount(); return; }
+  if(purpose==="clientBusiness"){ state.signup.businessDoc = dataUrl; pendingUploadDataUrl=null; createUserAccount(); return; }
+}
+/* If the user is already logged in and re-uploading from the Verify screen
+   (not going through signup), update their existing profile directly instead. */
+function afterUpload(skip){
+  const u = currentUser();
+  if(u && state.docPurpose && state.docPurpose.startsWith("worker") && !state.signup.role){
+    const p = db.workerProfiles[u.id];
+    const dataUrl = skip ? null : pendingUploadDataUrl;
+    if(state.docPurpose==="workerNid") p.nidPhoto = dataUrl;
+    if(state.docPurpose==="workerSelfie") p.selfiePhoto = dataUrl;
+    if(state.docPurpose==="workerBusinessDoc") p.businessDoc = dataUrl;
+    pendingUploadDataUrl = null;
+    saveDB(); toast("আপলোড হয়েছে, অ্যাডমিন রিভিউয়ের অপেক্ষায়"); go("workerVerify"); return;
+  }
+  baseAfterUpload(skip);
+}
+
+function createUserAccount(){
+  const s = state.signup;
+  const id = "u_" + Date.now();
+  db.users.push({id, phone:s.phone, passHash:hash(s.pass), role:s.role, name:s.name, area:s.area||"", createdAt:Date.now()});
+  if(s.role==="worker"){
+    db.workerProfiles[id] = {
+      cat:s.cat, rate:s.rate, rating:null, jobs:0, since:new Date().getFullYear().toString(),
+      isBusiness: !!s.isBusiness,
+      verified:{nid:false, selfie:false, business:false}, // admin approves these later
+      nidPhoto:s.nidPhoto||null, selfiePhoto:s.selfiePhoto||null, businessDoc:s.businessDoc||null,
+      trustScore: 30, offsetLat:(Math.random()-0.5)*0.02, offsetLng:(Math.random()-0.5)*0.02
+    };
+  } else if(s.isBusiness){
+    db.users[db.users.length-1].businessDoc = s.businessDoc || null;
+    db.users[db.users.length-1].businessVerified = false;
+  }
+  db.session = id;
+  saveDB();
+  state.signup = {};
+  toast("অ্যাকাউন্ট তৈরি হয়েছে! যাচাই মুলতুবি আছে — অ্যাডমিন রিভিউ করবেন");
+  go(db.users.find(u=>u.id===id).role==="worker" ? "workerVerify" : "familyHome");
+}
+
+/* ---- Forgot password (uses OTP too — this is the recovery path) ---- */
+function forgotPhone(){
+  return `<div class="pad" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    ${topbar("", "go('login')")}
+    <h1 class="bn" style="font-size:20px;color:var(--primary-dark);margin:0 0 6px;">পাসওয়ার্ড রিসেট</h1>
+    <p class="bn" style="color:var(--ink-soft);font-size:13px;margin:0 0 18px;">অ্যাকাউন্টের ফোন নম্বর দিন, OTP পাঠানো হবে</p>
+    <input type="tel" id="resetPhoneInput" placeholder="01XXXXXXXXX">
+    <button class="btn btn-primary" onclick="submitForgotPhone()">OTP পাঠান</button>
+  </div>`;
+}
+function submitForgotPhone(){
+  const phone = document.getElementById("resetPhoneInput").value.trim();
+  if(!db.users.find(u=>u.phone===phone)){ toast("এই নম্বরে কোনো অ্যাকাউন্ট নেই"); return; }
+  state.resetPhone = phone;
+  sendOtpDemo(phone, "reset");
+  go("otpScreen", {otpTarget:"reset"});
+}
+function resetPassword(){
+  return `<div class="pad" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <h1 class="bn" style="font-size:20px;color:var(--primary-dark);margin:0 0 16px;">নতুন পাসওয়ার্ড দিন</h1>
+    <input type="password" id="newPass" placeholder="নতুন পাসওয়ার্ড">
+    <button class="btn btn-primary" onclick="submitNewPassword()">পাসওয়ার্ড পরিবর্তন করুন</button>
+  </div>`;
+}
+function submitNewPassword(){
+  const p = document.getElementById("newPass").value;
+  if(p.length<4){ toast("কমপক্ষে ৪ অক্ষর দিন"); return; }
+  const u = db.users.find(x=>x.phone===state.resetPhone);
+  u.passHash = hash(p); saveDB();
+  toast("পাসওয়ার্ড পরিবর্তন হয়েছে, এখন লগইন করুন");
+  go("login");
+}
+
+/* =========================================================================
+   MINIMAP (Leaflet + OpenStreetMap — free, no API key needed)
+   Shows the user's live position (if permitted) with nearby demo
+   workers/jobs plotted around it, so both sides can see who is close by.
+   ========================================================================= */
+function renderMiniMap(elId, kind){
+  const dhaka = [23.8103, 90.4125];
+  const fallback = ()=> initMap(elId, dhaka, kind, false);
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(
+      pos => initMap(elId, [pos.coords.latitude, pos.coords.longitude], kind, true),
+      () => fallback(),
+      { timeout: 4000 }
+    );
+  } else { fallback(); }
+}
+function initMap(elId, center, kind, isReal){
+  const el = document.getElementById(elId);
+  if(!el) return;
+  const map = L.map(elId, {zoomControl:false, attributionControl:false}).setView(center, 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+  L.circleMarker(center, {radius:8, color:"#0E4F3C", fillColor:"#E9A23B", fillOpacity:1, weight:3}).addTo(map)
+    .bindPopup(isReal ? "আপনার বর্তমান অবস্থান" : "আপনার এলাকা (আনুমানিক)");
+  if(kind==="workers"){
+    allWorkers().forEach(w=>{
+      const lat = center[0] + (w.offsetLat||0), lng = center[1] + (w.offsetLng||0);
+      L.marker([lat,lng]).addTo(map).bindPopup(
+        `<b>${w.name}</b><br>${w.cat}<br>${w.verified?.nid?'✓ NID যাচাইকৃত':'যাচাই মুলতুবি'}`
+      );
+    });
+  } else {
+    db.jobs.filter(j=>j.status==="open").forEach(j=>{
+      const lat = center[0] + (j.offsetLat||0), lng = center[1] + (j.offsetLng||0);
+      L.marker([lat,lng]).addTo(map).bindPopup(`<b>${j.title}</b><br>${j.pay}`);
+    });
+  }
+  setTimeout(()=>map.invalidateSize(), 200);
+}
+
+/* =========================================================================
+   CLIENT (FAMILY / BUSINESS) FLOW
+   ========================================================================= */
+function familyHome(){
+  const u = currentUser();
+  setTimeout(()=>renderMiniMap("mmap","workers"), 50);
+  return `<div class="screen">
+    ${topbar((u?u.area:"আপনার এলাকা") + " 📍", null, `<div class="icon-btn" onclick="go('chatScreen')">🔔</div>`)}
+    <div class="pad">
+      <div id="mmap" class="minimap"></div>
+      <input placeholder="কী ধরনের কাজের লোক খুঁজছেন?" style="margin-bottom:14px;">
+      <div class="sectiontitle">আপনার কাছাকাছি বিশ্বস্ত ওয়ার্কার</div>
+      ${allWorkers().map(workerCard).join("")}
+      <button class="btn btn-dark" style="margin-top:6px;" onclick="go('postJob')">+ নতুন কাজ পোস্ট করুন</button>
+    </div>
+    ${bottomNav("familyHome")}
+  </div>`;
+}
+function workerProfile(){
+  const w = allWorkers().find(x=>x.id===state.selectedWorker) || allWorkers()[0];
+  return `<div class="screen">
+    ${topbar("প্রোফাইল", "go('familyHome')")}
+    <div class="pad" style="text-align:center;">
+      ${trustRing(w.trustScore||50, 96, initialsOf(w.name), "c1")}
+      <h2 class="bn" style="margin:12px 0 2px;">${w.name}</h2>
+      <div class="bn" style="color:var(--ink-soft);font-size:13px;margin-bottom:10px;">${w.cat}</div>
+      <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:16px;">
+        <span class="chip gold">★ ${w.rating||"নতুন"}</span>
+        ${w.verified?.nid?'<span class="chip blue">✓ NID ভেরিফাইড</span>':'<span class="chip red">NID যাচাই মুলতুবি</span>'}
+        ${w.verified?.selfie?'<span class="chip blue">✓ ফেস ভেরিফাইড</span>':''}
+        ${w.isBusiness?'<span class="chip">🏢 প্রতিষ্ঠান</span>':''}
+      </div>
+      <div style="display:flex;gap:10px;text-align:left;">
+        <div class="card" style="flex:1;text-align:center;"><div style="font-weight:800;font-size:17px;">${w.jobs||0}</div><div class="bn" style="font-size:11px;color:var(--ink-soft);">সম্পন্ন কাজ</div></div>
+        <div class="card" style="flex:1;text-align:center;"><div style="font-weight:800;font-size:17px;">${w.since}</div><div class="bn" style="font-size:11px;color:var(--ink-soft);">যোগদান</div></div>
+        <div class="card" style="flex:1;text-align:center;"><div style="font-weight:800;font-size:17px;">${w.rate}</div><div class="bn" style="font-size:11px;color:var(--ink-soft);">পারিশ্রমিক</div></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px;">
+        <button class="btn btn-outline" onclick="go('chatScreen')">💬 চ্যাট</button>
+        <button class="btn btn-primary" onclick="bookWorker('${w.id}')">বুক করুন</button>
+      </div>
+    </div>
+  </div>`;
+}
+function bookWorker(id){
+  db.bookings.push({id:"b_"+Date.now(), workerId:id, clientId: db.session, status:"confirmed", createdAt:Date.now()});
+  saveDB(); toast("বুকিং নিশ্চিত হয়েছে!"); go("familyBookings");
+}
+function postJob(){
+  return `<div class="screen">
+    ${topbar("কাজ পোস্ট করুন", "go('familyHome')")}
+    <div class="pad">
+      <label class="field-label">কী ধরনের কাজ?</label>
+      <select id="pjCat"><option>গৃহকর্মী</option><option>রান্নার লোক</option><option>বেবিসিটার</option><option>ক্লিনার</option></select>
+      <label class="field-label">এলাকা</label>
+      <input id="pjArea" value="${currentUser()?currentUser().area:''}">
+      <label class="field-label">সময়সূচী</label>
+      <input id="pjTime" placeholder="যেমন: প্রতিদিন সকাল ৮টা - দুপুর ২টা">
+      <label class="field-label">বাজেট (মাসিক)</label>
+      <input id="pjPay" placeholder="৳ ৫,০০০">
+      <button class="btn btn-primary" onclick="submitJob()">কাজ পোস্ট করুন</button>
+    </div>
+  </div>`;
+}
+function submitJob(){
+  const u = currentUser();
+  db.jobs.unshift({
+    id:"j_"+Date.now(), clientId:u.id, title:(document.getElementById("pjCat").value+" প্রয়োজন — "+(document.getElementById("pjArea").value||"")),
+    family:u.name, pay:document.getElementById("pjPay").value||"আলোচনা সাপেক্ষ", time:document.getElementById("pjTime").value||"",
+    posted:"এখনই", status:"open", offsetLat:(Math.random()-0.5)*0.02, offsetLng:(Math.random()-0.5)*0.02
+  });
+  saveDB(); toast("কাজ পোস্ট হয়েছে!"); go("familyBookings");
+}
+function familyBookings(){
+  const mine = db.bookings.filter(b=>b.clientId===db.session);
+  return `<div class="screen">
+    ${topbar("আমার বুকিং")}
+    <div class="pad">
+      <div class="sectiontitle">চলমান বুকিং</div>
+      ${mine.length? mine.map(b=>{
+        const w = allWorkers().find(x=>x.id===b.workerId);
+        return `<div class="card"><div style="display:flex;justify-content:space-between;">
+          <div style="font-weight:700;font-size:14px;" class="bn">${w?w.name:'ওয়ার্কার'}</div>
+          <span class="chip gold">নিশ্চিত</span></div>
+          <div class="bn" style="color:var(--ink-soft);font-size:12.5px;margin:6px 0;">${w?w.rate:''}</div>
+          <button class="btn btn-outline btn-sm" onclick="go('chatScreen')">চ্যাট করুন</button>
+        </div>`;
+      }).join("") : `<div class="bn" style="color:var(--ink-soft);font-size:13px;">এখনো কোনো বুকিং নেই।</div>`}
+      <div class="sectiontitle">আমার পোস্ট করা কাজ</div>
+      ${db.jobs.filter(j=>j.clientId===db.session).map(jobCard).join("") || `<div class="bn" style="color:var(--ink-soft);font-size:13px;">কোনো কাজ পোস্ট করেননি।</div>`}
+    </div>
+    ${bottomNav("familyBookings")}
+  </div>`;
+}
+
+/* =========================================================================
+   WORKER FLOW
+   ========================================================================= */
+function workerDashboard(){
+  const u = currentUser();
+  setTimeout(()=>renderMiniMap("mmap","jobs"), 50);
+  return `<div class="screen">
+    ${topbar("সুপ্রভাত, "+(u?u.name.split(" ")[0]:"")+" 👋", null, `<div class="icon-btn">🔔</div>`)}
+    <div class="pad">
+      <div id="mmap" class="minimap"></div>
+      <div class="card" style="background:var(--primary);color:#fff;border:none;display:flex;justify-content:space-between;align-items:center;">
+        <div><div class="bn" style="font-size:12px;opacity:.85;">এই মাসের আয়</div><div style="font-size:22px;font-weight:800;">৳0</div></div>
+        ${trustRing(db.workerProfiles[u.id]?.trustScore||30,54,initialsOf(u.name),"c1")}
+      </div>
+      <div class="sectiontitle">আপনার কাছাকাছি নতুন কাজ</div>
+      ${db.jobs.filter(j=>j.status==="open").map(jobCard).join("")}
+    </div>
+    ${bottomNav("workerDashboard")}
+  </div>`;
+}
+function jobDetail(){
+  const j = db.jobs.find(x=>x.id===state.selectedJob) || db.jobs[0];
+  return `<div class="screen">
+    ${topbar("কাজের বিবরণ", "go('workerDashboard')")}
+    <div class="pad">
+      <div class="card">
+        <div style="font-weight:800;font-size:16px;" class="bn">${j.title}</div>
+        <div class="bn" style="color:var(--ink-soft);font-size:13px;margin:8px 0;">${j.family}</div>
+        <div class="divider"></div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13.5px;" class="bn">
+          <div>🕒 সময়: ${j.time}</div>
+          <div>💰 বেতন: <b style="color:var(--primary);">${j.pay}</b></div>
+          <div>📅 পোস্ট: ${j.posted}</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:10px;" onclick="acceptJob('${j.id}')">কাজটি গ্রহণ করুন</button>
+      <button class="btn btn-outline" onclick="go('chatScreen')">পরিবারকে মেসেজ দিন</button>
+    </div>
+  </div>`;
+}
+function acceptJob(id){
+  const j = db.jobs.find(x=>x.id===id); if(j) j.status="taken";
+  db.bookings.push({id:"b_"+Date.now(), workerId:db.session, clientId:j.clientId, jobId:id, status:"confirmed", createdAt:Date.now()});
+  saveDB(); toast("কাজ গ্রহণ করা হয়েছে!"); go("workerDashboard");
+}
+
+function workerVerify(){
+  const u = currentUser(); const p = db.workerProfiles[u.id] || {};
+  const badge = (ok)=> ok? '<span class="chip blue">✓ সম্পন্ন</span>' : '<span class="chip red">মুলতুবি</span>';
+  return `<div class="screen">
+    ${topbar("প্রোফাইল ও যাচাই")}
+    <div class="pad" style="text-align:center;">
+      ${trustRing(p.trustScore||30,90,initialsOf(u.name),"c1")}
+      <h3 class="bn" style="margin:10px 0 2px;">${u.name}</h3>
+      <div class="bn" style="color:var(--ink-soft);font-size:12.5px;margin-bottom:16px;">ট্রাস্ট স্কোর: ${p.trustScore||30}% — যাচাই সম্পন্ন হলে বাড়বে</div>
+      <div style="text-align:left;">
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+          <div><div style="font-weight:700;font-size:13.5px;" class="bn">NID যাচাইকরণ</div><div class="bn" style="font-size:11.5px;color:var(--ink-soft);">জাতীয় পরিচয়পত্র</div></div>
+          ${p.verified?.nid? badge(true) : `<button class="btn btn-primary btn-sm" onclick="go('uploadDoc',{docPurpose:'workerNid'})">${p.nidPhoto?'অ্যাডমিন রিভিউ করছেন':'আপলোড করুন'}</button>`}
+        </div>
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+          <div><div style="font-weight:700;font-size:13.5px;" class="bn">ফেস (সেলফি) যাচাইকরণ</div><div class="bn" style="font-size:11.5px;color:var(--ink-soft);">NID ছবির সাথে মিলিয়ে দেখা হবে</div></div>
+          ${p.verified?.selfie? badge(true) : `<button class="btn btn-primary btn-sm" onclick="go('uploadDoc',{docPurpose:'workerSelfie'})">${p.selfiePhoto?'রিভিউ চলছে':'তুলুন'}</button>`}
+        </div>
+        ${p.isBusiness?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+          <div><div style="font-weight:700;font-size:13.5px;" class="bn">ব্যবসার ডকুমেন্ট</div><div class="bn" style="font-size:11.5px;color:var(--ink-soft);">ট্রেড লাইসেন্স</div></div>
+          ${p.verified?.business? badge(true) : `<button class="btn btn-primary btn-sm" onclick="go('uploadDoc',{docPurpose:'workerBusinessDoc'})">${p.businessDoc?'রিভিউ চলছে':'আপলোড করুন'}</button>`}
+        </div>`:""}
+      </div>
+      <div class="bn" style="font-size:11.5px;color:var(--ink-faint);margin-top:10px;">
+        ছবিগুলো অ্যাডমিন কর্তৃক পর্যালোচনা করা হবে (KajLink Admin অ্যাপ)।
+      </div>
+    </div>
+    ${bottomNav("workerVerify")}
+  </div>`;
+}
+
+function workerEarnings(){
+  return `<div class="screen">
+    ${topbar("আয়")}
+    <div class="pad">
+      <div class="card" style="text-align:center;background:var(--primary);color:#fff;border:none;">
+        <div class="bn" style="font-size:12px;opacity:.85;">মোট আয় (এই মাসে)</div>
+        <div style="font-size:28px;font-weight:800;margin:4px 0;">৳0</div>
+        <div class="bn" style="font-size:11.5px;opacity:.8;">কাজ গ্রহণ করলে এখানে যোগ হবে</div>
+      </div>
+      <div class="sectiontitle">লেনদেনের ইতিহাস</div>
+      <div class="bn" style="color:var(--ink-soft);font-size:13px;">এখনো কোনো লেনদেন নেই।</div>
+    </div>
+    ${bottomNav("workerEarnings")}
+  </div>`;
+}
+
+function chatScreen(){
+  const u = currentUser();
+  return `<div class="screen">
+    ${topbar("চ্যাট", u?`go('${u.role==="worker"?"workerDashboard":"familyHome"}')`:null)}
+    <div class="pad" style="display:flex;flex-direction:column;justify-content:flex-end;flex:1;">
+      <div style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">
+        <div class="bn" style="align-self:flex-start;background:var(--surface);border:1px solid var(--line);padding:10px 14px;border-radius:14px 14px 14px 4px;max-width:75%;font-size:13.5px;">আসসালামু আলাইকুম, আপনি কি কাল সকালে আসতে পারবেন?</div>
+        <div id="chatLog"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <input id="chatInput" placeholder="মেসেজ লিখুন..." style="flex:1;margin-bottom:0;">
+        <button class="btn btn-primary btn-sm" onclick="sendChat()">পাঠান</button>
+      </div>
+    </div>
+    ${u? bottomNav("chatScreen") : ""}
+  </div>`;
+}
+function sendChat(){
+  const inp = document.getElementById("chatInput"); const val = inp.value.trim(); if(!val) return;
+  const log = document.getElementById("chatLog");
+  const div = document.createElement("div"); div.className="bn";
+  div.style.cssText="align-self:flex-end;background:var(--primary);color:#fff;padding:10px 14px;border-radius:14px 14px 4px 14px;max-width:75%;font-size:13.5px;margin-top:8px;";
+  div.textContent = val; log.appendChild(div); inp.value="";
+}
+
+/* =========================================================================
+   SETTINGS (profile + demo database export/import + logout)
+   ========================================================================= */
+function settings(){
+  const u = currentUser();
+  return `<div class="screen">
+    ${topbar("প্রোফাইল ও সেটিংস")}
+    <div class="pad">
+      <div class="card">
+        <div style="font-weight:800;font-size:15px;" class="bn">${u?u.name:''}</div>
+        <div class="bn" style="color:var(--ink-soft);font-size:12.5px;">${u?u.phone:''} · ${u?u.role:''}</div>
+      </div>
+      <div class="sectiontitle">ডেমো ডেটাবেজ</div>
+      <div class="card">
+        <div class="bn" style="font-size:12.5px;color:var(--ink-soft);margin-bottom:10px;">
+          এই অ্যাপের সব ডেটা আপনার ফোনেই থাকে। KajLink Admin অ্যাপে পাঠাতে চাইলে এক্সপোর্ট করুন।
+        </div>
+        <button class="btn btn-outline btn-sm" style="margin-bottom:8px;" onclick="exportDB()">📤 ডেটাবেজ এক্সপোর্ট করুন</button>
+        <label class="btn btn-outline btn-sm" style="display:flex;">
+          📥 ডেটাবেজ ইমপোর্ট করুন
+          <input type="file" accept="application/json" style="display:none;" onchange="importDBFile(this.files[0])">
+        </label>
+      </div>
+      <button class="btn btn-ghost" onclick="logout()">লগ আউট</button>
+    </div>
+    ${bottomNav("settings")}
+  </div>`;
+}
+function logout(){ db.session=null; saveDB(); go("roleSelect"); }
+
+/* =========================================================================
+   ROUTER TABLE + BOOT
+   ========================================================================= */
+const screens = {
+  splash, onboarding, roleSelect, authChoice, login, signupPhone, otpScreen, signupDetails,
+  signupClientType, signupWorkerType, uploadDoc, forgotPhone, resetPassword,
+  familyHome, workerProfile, postJob, familyBookings,
+  workerDashboard, jobDetail, workerVerify, workerEarnings, chatScreen, settings
+};
+function render(){ document.getElementById("screen").innerHTML = screens[state.screen](); }
+
+// If already logged in (session persisted), skip straight to the dashboard.
+(function boot(){
+  if(db.session){
+    const u = currentUser();
+    if(u){ go(u.role==="worker" ? "workerDashboard" : "familyHome"); return; }
+  }
+  render();
+})();
+</script>
+</body>
+</html>
